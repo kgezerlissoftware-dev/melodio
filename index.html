@@ -33,6 +33,24 @@
     <div class="bar" id="bar"></div>
     <div id="error"></div>
 </div>
+<script>
+    // Back from Google's sign-in page for Drive sync: keep the token, clear it from the address
+    (function () {
+        if (location.hash.length < 2) return;
+        const p = new URLSearchParams(location.hash.slice(1));
+        if (p.get('state') !== 'melodio-drive') return;
+        try {
+            if (p.get('access_token')) {
+                localStorage.setItem('melodio.drive.token', p.get('access_token'));
+                localStorage.setItem('melodio.drive.expires', String(Date.now() + (Number(p.get('expires_in')) || 3600) * 1000));
+                localStorage.setItem('melodio.drive.return', '1');
+            } else {
+                localStorage.setItem('melodio.drive.error', p.get('error') || 'unknown');
+            }
+        } catch (e) {}
+        history.replaceState(null, '', location.pathname + location.search);
+    })();
+</script>
 <script type="module">
     function fail(text) {
         document.getElementById('bar').style.display = 'none';
