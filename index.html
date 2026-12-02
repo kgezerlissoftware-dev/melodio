@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+    <title>Melodio</title>
+    <meta name="description" content="Στίχοι, συγχορδίες και ρεπερτόρια για μουσικούς">
+    <meta name="theme-color" content="#14161c">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" href="icons/icon-192.png">
+    <!-- iPhone: runs full screen after "Add to Home Screen" -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Melodio">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <style>
+        html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #14161c; overscroll-behavior: none; }
+        #loading {
+            position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+            color: #e8e6e3; font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; font-size: 15px;
+        }
+        #loading img { width: 88px; height: 88px; border-radius: 22px; }
+        #loading .bar { width: 140px; height: 3px; border-radius: 2px; background: #2a2d36; overflow: hidden; }
+        #loading .bar::after { content: ""; display: block; width: 40%; height: 100%; background: #e0a84f; animation: slide 1.1s ease-in-out infinite; }
+        @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+        #error { display: none; max-width: 320px; text-align: center; line-height: 1.5; }
+    </style>
+</head>
+<body>
+<div id="loading">
+    <img src="icons/icon-192.png" alt="">
+    <div class="bar" id="bar"></div>
+    <div id="error"></div>
+</div>
+<script type="module">
+    function fail(text) {
+        document.getElementById('bar').style.display = 'none';
+        const e = document.getElementById('error');
+        e.style.display = 'block';
+        e.textContent = text;
+    }
+    // Compose for the web needs WebAssembly GC (Safari 18.2+ / iOS 18.2+, recent Chrome and Firefox)
+    const wasmGcOk = (() => {
+        try {
+            return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 95, 1, 120, 0]));
+        } catch (e) { return false; }
+    })();
+    if (!wasmGcOk) {
+        fail('Το Melodio χρειάζεται πιο νέο browser. Στο iPhone ενημέρωσε σε iOS 18.2 ή νεότερο.\nMelodio needs a newer browser (iOS 18.2+).');
+    } else {
+        try {
+            await import('./melodio-glue.js');
+            await globalThis.melodio.init();
+            await import('./melodio-media.js');
+            const s = document.createElement('script');
+            s.src = 'composeApp.js';
+            s.onerror = () => fail('Δεν φόρτωσε η εφαρμογή. Έλεγξε τη σύνδεση και ξαναδοκίμασε.');
+            document.body.appendChild(s);
+        } catch (e) {
+            console.error(e);
+            fail('Κάτι πήγε στραβά κατά το άνοιγμα: ' + (e && e.message ? e.message : e));
+        }
+    }
+    if ('serviceWorker' in navigator && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+        navigator.serviceWorker.register('sw.js').catch((e) => console.warn('Service worker:', e));
+    }
+</script>
+</body>
+</html>
