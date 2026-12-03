@@ -6,8 +6,10 @@ const m = globalThis.melodio;
 let pdfjsPromise = null;
 function pdfjs() {
   if (!pdfjsPromise) {
-    pdfjsPromise = import('./pdfjs/pdf.min.mjs').then((lib) => {
-      lib.GlobalWorkerOptions.workerSrc = new URL('pdfjs/pdf.worker.min.mjs', document.baseURI).href;
+    // Older browsers (the JavaScript build) get pdf.js's build with the newer features filled in
+    const dir = globalThis.melodioLegacy ? 'pdfjs/legacy/' : 'pdfjs/';
+    pdfjsPromise = import('./' + dir + 'pdf.min.mjs').then((lib) => {
+      lib.GlobalWorkerOptions.workerSrc = new URL(dir + 'pdf.worker.min.mjs', document.baseURI).href;
       return lib;
     });
   }

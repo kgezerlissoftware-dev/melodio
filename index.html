@@ -58,21 +58,24 @@
         e.style.display = 'block';
         e.textContent = text;
     }
-    // Compose for the web needs WebAssembly GC (Safari 18.2+ / iOS 18.2+, recent Chrome and Firefox)
+    // Newer browsers run the WebAssembly build (faster). Older ones without WebAssembly GC
+    // (iPhone before iOS 18.2, older Chrome/Firefox) run the same app compiled to JavaScript, in js/.
     const wasmGcOk = (() => {
         try {
             return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 95, 1, 120, 0]));
         } catch (e) { return false; }
     })();
-    if (!wasmGcOk) {
-        fail('Το Melodio χρειάζεται πιο νέο browser. Στο iPhone ενημέρωσε σε iOS 18.2 ή νεότερο.\nMelodio needs a newer browser (iOS 18.2+).');
+    const legacy = !wasmGcOk || new URLSearchParams(location.search).has('js');
+    globalThis.melodioLegacy = legacy;
+    if (typeof WebAssembly !== 'object') {
+        fail('Το Melodio χρειάζεται πιο νέο browser.\nMelodio needs a newer browser.');
     } else {
         try {
             await import('./melodio-glue.js');
             await globalThis.melodio.init();
             await import('./melodio-media.js');
             const s = document.createElement('script');
-            s.src = 'composeApp.js';
+            s.src = legacy ? 'js/composeApp.js' : 'composeApp.js';
             s.onerror = () => fail('Δεν φόρτωσε η εφαρμογή. Έλεγξε τη σύνδεση και ξαναδοκίμασε.');
             document.body.appendChild(s);
         } catch (e) {
