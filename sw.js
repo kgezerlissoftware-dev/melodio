@@ -1,7 +1,7 @@
 // Melodio service worker: keeps a copy of the app so it opens without internet.
 // Shows the saved copy at once and fetches the newest one in the background
 // (the next start gets it). Songs and settings are in IndexedDB, not here.
-const CACHE = 'melodio-app-v7';
+const CACHE = 'melodio-app-v8';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

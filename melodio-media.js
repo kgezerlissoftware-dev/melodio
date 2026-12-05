@@ -149,6 +149,12 @@ Object.assign(m, {
             borderLineCap: PDFLib.LineCapStyle.Round,
           });
         }
+        // Text boxes: y is the baseline from the top of the page
+        for (const run of p.runs || []) {
+          if (!run.t) continue;
+          const f = await font(run.s);
+          try { page.drawText(run.t, { x: box.x + run.x, y: box.y + box.height - run.y, size: run.z, font: f, color: color(run.c) }); } catch (e) {}
+        }
       }
     }
     return doc.save();
